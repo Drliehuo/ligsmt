@@ -1,0 +1,12 @@
+<?php wm_toolbar(array('time' => true, 'group' => false)); ?>
+<div class="wm-filter">
+    <input class="wm-input" id="ipFilter" placeholder="搜索 IP">
+    <button type="button" class="btn" id="btnIpSearch">查询</button>
+    <span class="wm-subtle" id="ipSummary"></span>
+</div>
+<div class="wm-card wm-table-overflow">
+    <table class="wm-table">
+        <thead><tr><th>IP 地址</th><th class="num">请求数</th><th style="width:160px">占比</th><th class="num">流量</th><th class="num">错误请求</th><th>最近访问</th></tr></thead>
+        <tbody id="ipRows"><tr><td colspan="6" class="wm-empty">加载中...</td></tr></tbody>
+    </table>
+</div>

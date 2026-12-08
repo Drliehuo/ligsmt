@@ -1,0 +1,55 @@
+# 网站监控报表 - Nginx 配置示例
+# 放入宝塔站点的「配置文件」或单独的 .conf（http 段内容需放 nginx.conf）
+
+# ===== 放在 http {} 段内 =====
+# 方案 A：直接沿用现有的 wwwlogs 格式（程序已兼容末尾无引号的 XFF）
+log_format wwwlogs '$remote_addr – $remote_user [$time_local] "$request" '
+                   '$status $body_bytes_sent "$http_referer" '
+                   '"$http_user_agent" $http_x_forwarded_for';
+
+# 方案 B（可选）：在 wwwlogs 末尾追加访客标识 Cookie，用于精确 UV
+map $http_cookie $wmu_id {
+    default "";
+    "~*__wmu=(?<wmu>[^;]+)" $wmu;
+}
+log_format wwwlogs_uv '$remote_addr – $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" $http_x_forwarded_for "__wmu=$wmu_id"';
+
+# ===== 被监控网站 server {} 段内 =====
+server {
+    listen 80;
+    server_name download.bt.cn;
+    root /www/wwwroot/download.bt.cn;
+
+    access_log /www/wwwlogs/download.bt.cn.log wwwlogs;   # 或 wwwlogs_uv
+    error_log  /www/wwwlogs/download.bt.cn.error.log;
+
+    # ... 网站原有配置 ...
+}
+
+# ===== 报表系统 server {} 段内：禁止访问敏感目录 =====
+server {
+    listen 80;
+    server_name monitor.example.com;
+    root /www/wwwroot/monitor;
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ ^/(data|inc|pages)/ {
+        deny all;
+        return 404;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/tmp/php-cgi-74.sock;   # 按实际 PHP 版本调整
+        fastcgi_index index.php;
+        include fastcgi.conf;
+    }
+
+    access_log /www/wwwlogs/monitor.example.com.log;
+    error_log  /www/wwwlogs/monitor.example.com.error.log;
+}
